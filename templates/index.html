@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101322">
+  <title>Adidas vs Nike Shoe Prediction</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <main class="page-shell">
+    <header class="topbar">
+      <a class="wordmark" href="/" aria-label="SoleSight home">
+        <span class="brand-mark" aria-hidden="true">S</span>
+        <span>SOLE<span class="wordmark-light">SIGHT</span></span>
+      </a>
+      <span class="model-status"><span class="status-dot"></span> AI CLASSIFIER</span>
+    </header>
+
+    <section class="intro">
+      <p class="eyebrow">YOUR SNEAKER SPOTTER</p>
+      <h1>One image.<br><span>One clear answer.</span></h1>
+      <p class="intro-copy">Drop in a shoe photo and let the model decide: Nike or Adidas.</p>
+    </section>
+
+    <section class="workspace" aria-label="Shoe image classifier">
+      <form class="upload-card" method="post" enctype="multipart/form-data">
+        <label class="drop-zone" id="drop-zone" for="image">
+          <span class="upload-icon" aria-hidden="true">
+            <svg viewBox="0 0 48 48" focusable="false">
+              <path d="M24 32V8m0 0-9 9m9-9 9 9M9 29v10h30V29" />
+            </svg>
+          </span>
+          <span class="drop-title">Drop your shoe image here</span>
+          <span class="drop-hint">or click to browse · PNG, JPG, WEBP · max 8 MB</span>
+          <span class="file-name" id="file-name">No image selected</span>
+          <img class="image-preview" id="image-preview" alt="Selected shoe preview" hidden>
+          <input id="image" name="image" type="file" accept="image/*" required>
+        </label>
+
+        {% if error %}
+        <p class="message error-message" role="alert">{{ error }}</p>
+        {% endif %}
+
+        <button class="predict-button" type="submit">
+          <span>Identify this shoe</span>
+          <span aria-hidden="true">→</span>
+        </button>
+        <p class="privacy-note">Your image is analyzed locally and is not saved.</p>
+      </form>
+
+      <aside class="result-panel" aria-live="polite">
+        {% if prediction %}
+        <div class="result-content">
+          <p class="eyebrow">MODEL PREDICTION</p>
+          <div class="result-icon" aria-hidden="true">👟</div>
+          <p class="result-label">This looks like</p>
+          <h2>{{ prediction.brand }}</h2>
+          <p class="confidence">{{ "%.1f"|format(prediction.confidence) }}% confidence</p>
+          {% if filename %}
+          <p class="result-filename">{{ filename }}</p>
+          {% endif %}
+          <div class="score-list">
+            {% for score in prediction.scores %}
+            <div class="score-row">
+              <div class="score-heading">
+                <span>{{ score.brand }}</span>
+                <span>{{ "%.1f"|format(score.percent) }}%</span>
+              </div>
+              <div class="score-track">
+                <span class="score-fill {% if score.brand == prediction.brand %}score-fill-winner{% endif %}"
+                      style="width: {{ '%.1f'|format(score.percent) }}%"></span>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+        {% else %}
+        <div class="empty-result">
+          <div class="orbit orbit-one"></div>
+          <div class="orbit orbit-two"></div>
+          <span class="empty-shoe" aria-hidden="true">👟</span>
+          <p class="eyebrow">THE RESULT</p>
+          <h2>Your prediction<br>will show up here.</h2>
+          <p>Upload a clear, well-lit photo for the best result.</p>
+        </div>
+        {% endif %}
+      </aside>
+    </section>
+
+    <footer class="footer">
+      <span>Built with your Nike / Adidas image model</span>
+      <span>MADE FOR THE LOVE OF SNEAKERS</span>
+    </footer>
+  </main>
+
+  <script>
+    const input = document.getElementById("image");
+    const dropZone = document.getElementById("drop-zone");
+    const fileName = document.getElementById("file-name");
+    const preview = document.getElementById("image-preview");
+
+    function showFile(file) {
+      if (!file) return;
+      fileName.textContent = file.name;
+      if (!file.type.startsWith("image/")) {
+        preview.hidden = true;
+        preview.removeAttribute("src");
+        return;
+      }
+      preview.src = URL.createObjectURL(file);
+      preview.hidden = false;
+    }
+
+    input.addEventListener("change", () => showFile(input.files[0]));
+    for (const eventName of ["dragenter", "dragover"]) {
+      dropZone.addEventListener(eventName, (event) => {
+        event.preventDefault();
+        dropZone.classList.add("is-dragging");
+      });
+    }
+    for (const eventName of ["dragleave", "drop"]) {
+      dropZone.addEventListener(eventName, (event) => {
+        event.preventDefault();
+        dropZone.classList.remove("is-dragging");
+      });
+    }
+    dropZone.addEventListener("drop", (event) => {
+      const files = event.dataTransfer.files;
+      if (files.length) {
+        input.files = files;
+        showFile(files[0]);
+      }
+    });
+  </script>
+</body>
+</html>
